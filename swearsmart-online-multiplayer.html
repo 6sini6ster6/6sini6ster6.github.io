@@ -1,0 +1,1033 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SwearSmart Bingo - Online Multiplayer</title>
+    <script src="https://unpkg.com/peerjs@1.5.1/dist/peerjs.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background: #0a0a0a;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        .swearsmart-logo {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+
+        .logo-icon {
+            width: 60px;
+            height: 60px;
+            background: #f5f5dc;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            font-weight: bold;
+            position: relative;
+        }
+
+        .grad-cap {
+            position: absolute;
+            top: -15px;
+            width: 50px;
+            height: 10px;
+            background: #654321;
+            border-radius: 2px;
+        }
+
+        .grad-cap::after {
+            content: '';
+            position: absolute;
+            right: -5px;
+            top: 0;
+            width: 2px;
+            height: 20px;
+            background: #ffd700;
+        }
+
+        .swearsmart-title {
+            font-size: 2.5em;
+            background: linear-gradient(135deg, #a855f7, #ec4899);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            font-weight: bold;
+        }
+
+        .header-url {
+            color: #fff;
+            font-size: 1.2em;
+            margin-top: 5px;
+        }
+
+        .age-warning {
+            background: #dc2626;
+            color: white;
+            padding: 10px;
+            text-align: center;
+            font-weight: bold;
+            border-radius: 10px;
+            margin: 20px auto;
+            max-width: 700px;
+        }
+
+        .screen {
+            background: #1a1a1a;
+            border-radius: 20px;
+            padding: 40px;
+            max-width: 700px;
+            margin: 0 auto;
+            box-shadow: 0 10px 40px rgba(168, 85, 247, 0.3);
+            border: 2px solid #a855f7;
+        }
+
+        .screen h2 {
+            color: #22c55e;
+            margin-bottom: 20px;
+            text-align: center;
+            font-size: 2em;
+        }
+
+        .screen h3 {
+            color: #a855f7;
+            margin: 20px 0 10px 0;
+        }
+
+        .btn-group {
+            display: flex;
+            gap: 15px;
+            margin: 20px 0;
+        }
+
+        button {
+            background: linear-gradient(135deg, #a855f7 0%, #ec4899 100%);
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            font-size: 18px;
+            font-weight: bold;
+            border-radius: 25px;
+            cursor: pointer;
+            transition: transform 0.2s;
+            box-shadow: 0 4px 15px rgba(168, 85, 247, 0.4);
+            flex: 1;
+        }
+
+        button:hover:not(:disabled) {
+            transform: translateY(-2px);
+        }
+
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        button.secondary {
+            background: linear-gradient(135deg, #22c55e 0%, #16a34a 100%);
+        }
+
+        input[type="text"] {
+            width: 100%;
+            padding: 15px;
+            font-size: 16px;
+            border: 2px solid #22c55e;
+            border-radius: 10px;
+            background: #0a0a0a;
+            color: white;
+            margin: 10px 0;
+        }
+
+        .room-code {
+            background: #0a0a0a;
+            padding: 20px;
+            border-radius: 15px;
+            text-align: center;
+            border: 2px solid #fbbf24;
+            margin: 20px 0;
+        }
+
+        .room-code-display {
+            font-size: 3em;
+            color: #fbbf24;
+            font-weight: bold;
+            letter-spacing: 5px;
+            margin: 10px 0;
+        }
+
+        .player-list {
+            background: #0a0a0a;
+            padding: 15px;
+            border-radius: 10px;
+            border: 2px solid #22c55e;
+            margin: 15px 0;
+        }
+
+        .player-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px;
+            margin: 5px 0;
+            background: #1a1a1a;
+            border-radius: 8px;
+            border-left: 4px solid #22c55e;
+            color: white;
+        }
+
+        .player-item.host {
+            border-left-color: #fbbf24;
+        }
+
+        .player-item .badge {
+            background: #fbbf24;
+            color: #0a0a0a;
+            padding: 3px 10px;
+            border-radius: 10px;
+            font-size: 0.8em;
+            font-weight: bold;
+        }
+
+        .game-screen {
+            display: none;
+            max-width: 800px;
+            margin: 0 auto;
+        }
+
+        .caller-section {
+            background: #1a1a1a;
+            padding: 20px;
+            border-radius: 15px;
+            margin-bottom: 20px;
+            border: 3px solid #a855f7;
+        }
+
+        .current-word-display {
+            background: #0a0a0a;
+            padding: 30px;
+            border-radius: 15px;
+            text-align: center;
+            border: 2px solid #22c55e;
+        }
+
+        .language-tag {
+            display: inline-block;
+            background: #a855f7;
+            color: white;
+            padding: 5px 15px;
+            border-radius: 15px;
+            font-size: 0.8em;
+            margin-bottom: 10px;
+            font-weight: bold;
+        }
+
+        .current-word {
+            font-size: 3em;
+            font-weight: bold;
+            color: #22c55e;
+            margin: 10px 0;
+            text-shadow: 0 0 20px rgba(34, 197, 94, 0.5);
+        }
+
+        .bombs {
+            font-size: 2em;
+            margin: 10px 0;
+        }
+
+        .word-info {
+            color: #fbbf24;
+            font-size: 1em;
+            margin: 5px 0;
+        }
+
+        .word-meaning {
+            color: #60a5fa;
+            font-size: 0.95em;
+        }
+
+        .controls {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            flex-wrap: wrap;
+            margin: 15px 0;
+        }
+
+        .controls button {
+            flex: none;
+            padding: 12px 24px;
+            font-size: 14px;
+        }
+
+        .my-card {
+            background: #1a1a1a;
+            border-radius: 15px;
+            padding: 20px;
+            border: 2px solid #a855f7;
+        }
+
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 3px solid #a855f7;
+        }
+
+        .card-title {
+            font-size: 1.5em;
+            font-weight: bold;
+            color: #a855f7;
+        }
+
+        .bingo-btn {
+            background: linear-gradient(135deg, #22c55e 0%, #16a34a 100%);
+            padding: 10px 20px;
+            font-size: 16px;
+        }
+
+        .bingo-card {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            grid-template-rows: repeat(2, 1fr);
+            gap: 8px;
+            background: #0a0a0a;
+            padding: 12px;
+            border-radius: 12px;
+            border: 2px solid #22c55e;
+        }
+
+        .bingo-cell {
+            background: #1a1a1a;
+            border: 2px solid #22c55e;
+            border-radius: 8px;
+            padding: 15px 8px;
+            font-size: 1em;
+            font-weight: bold;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.2s;
+            position: relative;
+            min-height: 70px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            color: #22c55e;
+        }
+
+        .bingo-cell .cell-lang {
+            font-size: 0.7em;
+            opacity: 0.6;
+            margin-top: 3px;
+        }
+
+        .bingo-cell:hover {
+            transform: scale(1.05);
+            box-shadow: 0 3px 10px rgba(34, 197, 94, 0.5);
+            background: #2a2a2a;
+        }
+
+        .bingo-cell.marked {
+            background: linear-gradient(135deg, #dc2626 0%, #991b1b 100%);
+            color: white;
+            border-color: #fbbf24;
+        }
+
+        .bingo-cell.marked::after {
+            content: "💣";
+            position: absolute;
+            font-size: 2.5em;
+            opacity: 0.3;
+        }
+
+        .called-words {
+            margin-top: 15px;
+            padding: 15px;
+            background: #0a0a0a;
+            border-radius: 10px;
+            max-height: 100px;
+            overflow-y: auto;
+        }
+
+        .called-words h4 {
+            color: #a855f7;
+            margin-bottom: 10px;
+        }
+
+        .word-chip {
+            display: inline-block;
+            background: #1a1a1a;
+            padding: 5px 12px;
+            margin: 3px;
+            border-radius: 15px;
+            font-size: 13px;
+            font-weight: bold;
+            color: #22c55e;
+            border: 1px solid #22c55e;
+        }
+
+        .winner-popup {
+            display: none;
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: #1a1a1a;
+            padding: 50px;
+            border-radius: 20px;
+            box-shadow: 0 10px 50px rgba(168, 85, 247, 0.8);
+            z-index: 1000;
+            text-align: center;
+            border: 5px solid #fbbf24;
+        }
+
+        .winner-popup h2 {
+            font-size: 4em;
+            color: #22c55e;
+            margin-bottom: 20px;
+        }
+
+        .winner-popup .winner-name {
+            font-size: 2.5em;
+            color: #a855f7;
+            margin-bottom: 20px;
+            font-weight: bold;
+        }
+
+        .winner-popup p {
+            color: white;
+        }
+
+        .winner-popup.show {
+            display: block;
+        }
+
+        .overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.9);
+            z-index: 999;
+        }
+
+        .overlay.show {
+            display: block;
+        }
+
+        .status-message {
+            text-align: center;
+            color: #60a5fa;
+            padding: 10px;
+            margin: 10px 0;
+            background: #0a0a0a;
+            border-radius: 10px;
+            border: 1px solid #60a5fa;
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        @media (max-width: 768px) {
+            .current-word {
+                font-size: 2em;
+            }
+            
+            .bingo-cell {
+                font-size: 0.9em;
+                padding: 10px 5px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <div class="swearsmart-logo">
+            <div class="logo-icon">
+                <div class="grad-cap"></div>
+                #!%
+            </div>
+            <div>
+                <div class="swearsmart-title">SwearSmart Bingo</div>
+                <div class="header-url">Online Multiplayer</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="age-warning">
+        ⚠️ 18+ ADULTS ONLY - Contains Spanish, German & Italian Profanity ⚠️
+    </div>
+
+    <!-- Menu Screen -->
+    <div class="screen" id="menuScreen">
+        <h2>🎮 Multiplayer Bingo</h2>
+        <p style="text-align: center; color: #999; margin-bottom: 30px;">
+            Play with friends on their own devices!
+        </p>
+        
+        <div class="btn-group">
+            <button onclick="showHostScreen()">🎯 Host Game</button>
+            <button onclick="showJoinScreen()" class="secondary">🔗 Join Game</button>
+        </div>
+    </div>
+
+    <!-- Host Setup Screen -->
+    <div class="screen hidden" id="hostScreen">
+        <h2>Host a Game</h2>
+        
+        <h3>Your Name:</h3>
+        <input type="text" id="hostNameInput" placeholder="Enter your name" maxlength="20">
+        
+        <div class="status-message hidden" id="hostStatus">Creating room...</div>
+        
+        <div class="room-code hidden" id="roomCodeDisplay">
+            <p style="color: #999;">Room Code:</p>
+            <div class="room-code-display" id="roomCode">----</div>
+            <p style="color: #999; font-size: 0.9em;">Share this code with players</p>
+        </div>
+
+        <h3>Players in Lobby:</h3>
+        <div class="player-list" id="lobbyPlayerList">
+            <p style="text-align: center; color: #999;">Waiting for players...</p>
+        </div>
+        
+        <div class="btn-group">
+            <button onclick="startHostedGame()" id="startGameBtn" disabled>▶️ Start Game</button>
+            <button onclick="cancelHost()" class="secondary">❌ Cancel</button>
+        </div>
+    </div>
+
+    <!-- Join Screen -->
+    <div class="screen hidden" id="joinScreen">
+        <h2>Join a Game</h2>
+        
+        <h3>Your Name:</h3>
+        <input type="text" id="joinNameInput" placeholder="Enter your name" maxlength="20">
+        
+        <h3>Room Code:</h3>
+        <input type="text" id="roomCodeInput" placeholder="Enter room code" maxlength="10">
+        
+        <div class="status-message hidden" id="joinStatus">Connecting...</div>
+        
+        <div class="btn-group">
+            <button onclick="joinGame()">🔗 Join</button>
+            <button onclick="backToMenu()" class="secondary">❌ Back</button>
+        </div>
+    </div>
+
+    <!-- Game Screen -->
+    <div class="game-screen" id="gameScreen">
+        <div class="caller-section">
+            <div class="controls">
+                <button onclick="callNextWord()" id="callWordBtn" class="hidden">📢 Call Word</button>
+                <button onclick="leaveGame()" class="secondary">🚪 Leave Game</button>
+            </div>
+            
+            <div class="current-word-display">
+                <div class="language-tag" id="currentLangTag"></div>
+                <div class="current-word" id="currentWord">Waiting for host...</div>
+                <div class="bombs" id="bombDisplay"></div>
+                <div class="word-info" id="wordInfo"></div>
+                <div class="word-meaning" id="wordMeaning"></div>
+            </div>
+            
+            <div class="called-words">
+                <h4>Called Words:</h4>
+                <div id="calledWordsList"></div>
+            </div>
+        </div>
+
+        <div class="my-card">
+            <div class="card-header">
+                <div class="card-title">My Card</div>
+                <button class="bingo-btn" onclick="declareBingo()">💣 BINGO!</button>
+            </div>
+            <div class="bingo-card" id="myCard"></div>
+        </div>
+    </div>
+
+    <div class="overlay" id="overlay"></div>
+    <div class="winner-popup" id="winnerPopup">
+        <h2>💣 BINGO! 💣</h2>
+        <div class="winner-name" id="winnerName"></div>
+        <p style="font-size: 1.5em; margin-bottom: 20px;">Wins the game!</p>
+        <button onclick="closeWinnerPopup()">Close</button>
+    </div>
+
+    <script>
+        const allWords = {
+            spanish: [
+                { word: 'CHINGÓN', pronunciation: '/cheen-GOHN/', meaning: 'badass, cool', bombs: 2, lang: 'spanish' },
+                { word: 'PINCHE', pronunciation: '/PEEN-che/', meaning: 'fucking, damn', bombs: 2, lang: 'spanish' },
+                { word: 'PENDEJO', pronunciation: '/pen-dey-ho/', meaning: 'stupid, idiot', bombs: 2, lang: 'spanish' },
+                { word: 'CABRÓN', pronunciation: '/kah-BROHN/', meaning: 'asshole, bastard', bombs: 3, lang: 'spanish' },
+                { word: 'PUTO', pronunciation: '/POO-toh/', meaning: 'male whore', bombs: 3, lang: 'spanish' },
+                { word: 'GÜEY', pronunciation: '/way/', meaning: 'dude, idiot', bombs: 1, lang: 'spanish' },
+                { word: 'MIERDA', pronunciation: '/MYER-dah/', meaning: 'shit', bombs: 2, lang: 'spanish' },
+                { word: 'VERGA', pronunciation: '/VEHR-gah/', meaning: 'dick, fuck', bombs: 3, lang: 'spanish' },
+                { word: 'CULERO', pronunciation: '/koo-LEH-roh/', meaning: 'asshole', bombs: 3, lang: 'spanish' },
+                { word: 'MAMÓN', pronunciation: '/mah-MOHN/', meaning: 'arrogant', bombs: 2, lang: 'spanish' },
+                { word: 'NO MAMES', pronunciation: '/noh MAH-mes/', meaning: 'no way', bombs: 2, lang: 'spanish' },
+                { word: 'JODER', pronunciation: '/hoh-DEHR/', meaning: 'fuck', bombs: 2, lang: 'spanish' },
+                { word: 'CARAJO', pronunciation: '/kah-RAH-hoh/', meaning: 'damn', bombs: 2, lang: 'spanish' },
+                { word: 'COÑO', pronunciation: '/KOH-nyoh/', meaning: 'damn', bombs: 2, lang: 'spanish' },
+                { word: 'PERRA', pronunciation: '/PEH-rah/', meaning: 'bitch', bombs: 2, lang: 'spanish' }
+            ],
+            german: [
+                { word: 'SCHEIßE', pronunciation: '/SHY-suh/', meaning: 'shit', bombs: 2, lang: 'german' },
+                { word: 'ARSCHLOCH', pronunciation: '/ARSH-lokh/', meaning: 'asshole', bombs: 3, lang: 'german' },
+                { word: 'FICK DICH', pronunciation: '/fik dikh/', meaning: 'fuck you', bombs: 3, lang: 'german' },
+                { word: 'VERDAMMT', pronunciation: '/fer-DAHMT/', meaning: 'damn', bombs: 2, lang: 'german' },
+                { word: 'WICHSER', pronunciation: '/VIK-ser/', meaning: 'wanker', bombs: 3, lang: 'german' },
+                { word: 'FOTZE', pronunciation: '/FOT-suh/', meaning: 'cunt', bombs: 3, lang: 'german' },
+                { word: 'SCHWEIN', pronunciation: '/shvine/', meaning: 'pig', bombs: 2, lang: 'german' },
+                { word: 'MIST', pronunciation: '/mist/', meaning: 'crap', bombs: 1, lang: 'german' },
+                { word: 'DUMMKOPF', pronunciation: '/DOOM-kopf/', meaning: 'dumbass', bombs: 2, lang: 'german' },
+                { word: 'HURENSOHN', pronunciation: '/HOOR-en-zohn/', meaning: 'son of a bitch', bombs: 3, lang: 'german' },
+                { word: 'LECK MICH', pronunciation: '/lek mikh/', meaning: 'kiss my ass', bombs: 2, lang: 'german' },
+                { word: 'SCHLAMPE', pronunciation: '/SHLAHM-puh/', meaning: 'slut', bombs: 2, lang: 'german' },
+                { word: 'DEPP', pronunciation: '/dep/', meaning: 'idiot', bombs: 1, lang: 'german' },
+                { word: 'QUATSCH', pronunciation: '/kvahtch/', meaning: 'bullshit', bombs: 1, lang: 'german' },
+                { word: 'ARSCHGEIGE', pronunciation: '/ARSH-guy-guh/', meaning: 'idiot', bombs: 2, lang: 'german' }
+            ],
+            italian: [
+                { word: 'CAZZO', pronunciation: '/KAHT-soh/', meaning: 'dick', bombs: 3, lang: 'italian' },
+                { word: 'VAFFANCULO', pronunciation: '/vah-fahn-KOO-loh/', meaning: 'fuck you', bombs: 3, lang: 'italian' },
+                { word: 'MERDA', pronunciation: '/MEHR-dah/', meaning: 'shit', bombs: 2, lang: 'italian' },
+                { word: 'STRONZO', pronunciation: '/STROHN-zoh/', meaning: 'asshole', bombs: 3, lang: 'italian' },
+                { word: 'PUTTANA', pronunciation: '/poo-TAH-nah/', meaning: 'whore', bombs: 3, lang: 'italian' },
+                { word: 'FICA', pronunciation: '/FEE-kah/', meaning: 'pussy', bombs: 2, lang: 'italian' },
+                { word: 'PORCO DIO', pronunciation: '/POR-koh DEE-oh/', meaning: 'goddammit', bombs: 3, lang: 'italian' },
+                { word: 'COGLIONE', pronunciation: '/koh-LYOH-neh/', meaning: 'moron', bombs: 2, lang: 'italian' },
+                { word: 'CHE PALLE', pronunciation: '/keh PAH-leh/', meaning: 'annoying', bombs: 2, lang: 'italian' },
+                { word: 'BASTARDO', pronunciation: '/bah-STAR-doh/', meaning: 'bastard', bombs: 2, lang: 'italian' },
+                { word: 'MANNAGGIA', pronunciation: '/mahn-NAH-jah/', meaning: 'darn', bombs: 1, lang: 'italian' },
+                { word: 'CAVOLO', pronunciation: '/kah-VOH-loh/', meaning: 'crap', bombs: 1, lang: 'italian' },
+                { word: 'MINCHIA', pronunciation: '/MEEN-kyah/', meaning: 'dick', bombs: 2, lang: 'italian' },
+                { word: 'FIGLIO DI PUTTANA', pronunciation: '/FEE-lyoh dee poo-TAH-nah/', meaning: 'son of a bitch', bombs: 3, lang: 'italian' },
+                { word: 'PORCA MISERIA', pronunciation: '/POR-kah mee-ZEH-ree-ah/', meaning: 'damn', bombs: 2, lang: 'italian' }
+            ]
+        };
+
+        let peer = null;
+        let connections = {};
+        let isHost = false;
+        let myName = '';
+        let myCard = [];
+        let myMarkedCells = new Set();
+        let gameState = {
+            players: {},
+            calledWords: [],
+            availableWords: [],
+            currentWord: null,
+            gameStarted: false,
+            winner: null
+        };
+
+        function shuffleArray(array) {
+            const newArray = [...array];
+            for (let i = newArray.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [newArray[i], newArray[j]] = [newArray[j], newArray[i]];
+            }
+            return newArray;
+        }
+
+        function getAllWords() {
+            return [...allWords.spanish, ...allWords.german, ...allWords.italian];
+        }
+
+        function generateCard() {
+            const allAvailable = getAllWords();
+            const shuffled = shuffleArray(allAvailable);
+            return shuffled.slice(0, 8);
+        }
+
+        function getLangEmoji(lang) {
+            const emojis = { spanish: '🇪🇸', german: '🇩🇪', italian: '🇮🇹' };
+            return emojis[lang] || '';
+        }
+
+        function getLangName(lang) {
+            const names = { spanish: 'Spanish', german: 'German', italian: 'Italian' };
+            return names[lang] || '';
+        }
+
+        function showScreen(screenId) {
+            document.querySelectorAll('.screen, .game-screen').forEach(s => s.classList.add('hidden'));
+            document.getElementById(screenId).classList.remove('hidden');
+        }
+
+        function showHostScreen() {
+            showScreen('hostScreen');
+            setupHost();
+        }
+
+        function showJoinScreen() {
+            showScreen('joinScreen');
+        }
+
+        function backToMenu() {
+            cleanupPeer();
+            showScreen('menuScreen');
+        }
+
+        function setupHost() {
+            isHost = true;
+            document.getElementById('hostStatus').classList.remove('hidden');
+            document.getElementById('hostStatus').textContent = 'Creating room...';
+
+            peer = new Peer({
+                config: {'iceServers': [
+                    { urls: 'stun:stun.l.google.com:19302' }
+                ]}
+            });
+
+            peer.on('open', (id) => {
+                const roomCode = id.substring(0, 6).toUpperCase();
+                document.getElementById('roomCode').textContent = roomCode;
+                document.getElementById('roomCodeDisplay').classList.remove('hidden');
+                document.getElementById('hostStatus').textContent = 'Room created! Waiting for players...';
+                
+                const name = document.getElementById('hostNameInput').value.trim() || 'Host';
+                myName = name;
+                gameState.players[id] = { name, peerId: id, isHost: true, card: null };
+                updateLobbyList();
+            });
+
+            peer.on('connection', (conn) => {
+                connections[conn.peer] = conn;
+                
+                conn.on('open', () => {
+                    conn.send({ type: 'requestJoin' });
+                });
+
+                conn.on('data', (data) => {
+                    handleHostMessage(data, conn);
+                });
+            });
+
+            peer.on('error', (err) => {
+                alert('Connection error: ' + err.message);
+            });
+        }
+
+        function handleHostMessage(data, conn) {
+            if (data.type === 'join') {
+                gameState.players[conn.peer] = {
+                    name: data.name,
+                    peerId: conn.peer,
+                    isHost: false,
+                    card: null
+                };
+                updateLobbyList();
+                broadcastToAll({ type: 'playerList', players: gameState.players });
+            } else if (data.type === 'markCell') {
+                // Player marked a cell
+                if (gameState.players[conn.peer]) {
+                    if (!gameState.players[conn.peer].markedCells) {
+                        gameState.players[conn.peer].markedCells = [];
+                    }
+                    gameState.players[conn.peer].markedCells = data.markedCells;
+                }
+            } else if (data.type === 'bingo') {
+                // Verify bingo
+                const player = gameState.players[conn.peer];
+                if (player && checkWin(data.markedCells)) {
+                    gameState.winner = player.name;
+                    broadcastToAll({ type: 'winner', winner: player.name });
+                } else {
+                    conn.send({ type: 'notBingo' });
+                }
+            }
+        }
+
+        function updateLobbyList() {
+            const list = document.getElementById('lobbyPlayerList');
+            const players = Object.values(gameState.players);
+            
+            if (players.length === 0) {
+                list.innerHTML = '<p style="text-align: center; color: #999;">Waiting for players...</p>';
+            } else {
+                list.innerHTML = players.map(p => `
+                    <div class="player-item ${p.isHost ? 'host' : ''}">
+                        <span>${p.name}</span>
+                        ${p.isHost ? '<span class="badge">HOST</span>' : ''}
+                    </div>
+                `).join('');
+            }
+
+            document.getElementById('startGameBtn').disabled = players.length < 2;
+        }
+
+        function startHostedGame() {
+            if (Object.keys(gameState.players).length < 2) return;
+
+            // Generate cards for all players
+            Object.keys(gameState.players).forEach(peerId => {
+                gameState.players[peerId].card = generateCard();
+                gameState.players[peerId].markedCells = [];
+            });
+
+            gameState.availableWords = getAllWords();
+            gameState.gameStarted = true;
+
+            // Send game start with cards
+            broadcastToAll({
+                type: 'gameStart',
+                players: gameState.players,
+                yourPeerId: peer.id
+            });
+
+            // Start game for host
+            myCard = gameState.players[peer.id].card;
+            startGameView();
+        }
+
+        function broadcastToAll(data) {
+            Object.values(connections).forEach(conn => {
+                try {
+                    conn.send(data);
+                } catch (e) {
+                    console.error('Error sending to peer:', e);
+                }
+            });
+        }
+
+        function joinGame() {
+            const name = document.getElementById('joinNameInput').value.trim();
+            const roomCode = document.getElementById('roomCodeInput').value.trim();
+
+            if (!name || !roomCode) {
+                alert('Please enter your name and room code!');
+                return;
+            }
+
+            myName = name;
+            document.getElementById('joinStatus').classList.remove('hidden');
+            document.getElementById('joinStatus').textContent = 'Connecting...';
+
+            peer = new Peer({
+                config: {'iceServers': [
+                    { urls: 'stun:stun.l.google.com:19302' }
+                ]}
+            });
+
+            peer.on('open', (id) => {
+                // Try to connect to host
+                const conn = peer.connect(roomCode.toLowerCase());
+                connections['host'] = conn;
+
+                conn.on('open', () => {
+                    // Don't send join yet, wait for requestJoin
+                });
+
+                conn.on('data', (data) => {
+                    handlePlayerMessage(data, conn);
+                });
+
+                conn.on('error', (err) => {
+                    alert('Failed to join room. Check the room code!');
+                    document.getElementById('joinStatus').textContent = 'Failed to connect';
+                });
+            });
+
+            peer.on('error', (err) => {
+                alert('Connection error: ' + err.message);
+            });
+        }
+
+        function handlePlayerMessage(data, conn) {
+            if (data.type === 'requestJoin') {
+                // Now send join request
+                conn.send({ type: 'join', name: myName });
+                document.getElementById('joinStatus').textContent = 'Joined! Waiting for host to start...';
+            } else if (data.type === 'playerList') {
+                // Update shown in lobby if needed
+            } else if (data.type === 'gameStart') {
+                myCard = data.players[data.yourPeerId]?.card || generateCard();
+                startGameView();
+            } else if (data.type === 'wordCalled') {
+                displayCalledWord(data.word);
+            } else if (data.type === 'winner') {
+                showWinner(data.winner);
+            } else if (data.type === 'notBingo') {
+                alert('Not quite BINGO yet! Keep trying!');
+            }
+        }
+
+        function startGameView() {
+            showScreen('gameScreen');
+            
+            if (isHost) {
+                document.getElementById('callWordBtn').classList.remove('hidden');
+            }
+
+            renderMyCard();
+        }
+
+        function renderMyCard() {
+            const cardDiv = document.getElementById('myCard');
+            cardDiv.innerHTML = myCard.map((wordObj, index) => `
+                <div class="bingo-cell ${myMarkedCells.has(index) ? 'marked' : ''}" 
+                     onclick="toggleMyCell(${index})" 
+                     title="${wordObj.meaning}">
+                    <div>${wordObj.word}</div>
+                    <div class="cell-lang">${getLangEmoji(wordObj.lang)}</div>
+                </div>
+            `).join('');
+        }
+
+        function toggleMyCell(index) {
+            if (myMarkedCells.has(index)) {
+                myMarkedCells.delete(index);
+            } else {
+                myMarkedCells.add(index);
+            }
+            renderMyCard();
+
+            // Send to host
+            if (!isHost && connections['host']) {
+                connections['host'].send({
+                    type: 'markCell',
+                    markedCells: Array.from(myMarkedCells)
+                });
+            }
+        }
+
+        function callNextWord() {
+            if (!isHost || gameState.availableWords.length === 0) {
+                alert('No more words to call!');
+                return;
+            }
+
+            const randomIndex = Math.floor(Math.random() * gameState.availableWords.length);
+            const word = gameState.availableWords[randomIndex];
+            gameState.availableWords.splice(randomIndex, 1);
+            gameState.calledWords.push(word);
+            gameState.currentWord = word;
+
+            displayCalledWord(word);
+            broadcastToAll({ type: 'wordCalled', word });
+        }
+
+        function displayCalledWord(wordObj) {
+            document.getElementById('currentLangTag').textContent = `${getLangEmoji(wordObj.lang)} ${getLangName(wordObj.lang)}`;
+            document.getElementById('currentWord').textContent = wordObj.word;
+            document.getElementById('bombDisplay').innerHTML = '💣'.repeat(wordObj.bombs);
+            document.getElementById('wordInfo').textContent = wordObj.pronunciation;
+            document.getElementById('wordMeaning').textContent = wordObj.meaning;
+
+            const calledList = document.getElementById('calledWordsList');
+            const chip = document.createElement('span');
+            chip.className = 'word-chip';
+            chip.textContent = wordObj.word;
+            calledList.appendChild(chip);
+        }
+
+        function declareBingo() {
+            if (checkWin(myMarkedCells)) {
+                if (isHost) {
+                    gameState.winner = myName;
+                    broadcastToAll({ type: 'winner', winner: myName });
+                    showWinner(myName);
+                } else {
+                    connections['host'].send({
+                        type: 'bingo',
+                        markedCells: Array.from(myMarkedCells)
+                    });
+                }
+            } else {
+                alert('Not quite BINGO yet! Keep trying!');
+            }
+        }
+
+        function checkWin(markedCells) {
+            const cells = Array.from(markedCells);
+            
+            // Horizontal
+            if ((cells.includes(0) && cells.includes(1) && cells.includes(2) && cells.includes(3)) ||
+                (cells.includes(4) && cells.includes(5) && cells.includes(6) && cells.includes(7))) {
+                return true;
+            }
+
+            // Vertical
+            for (let col = 0; col < 4; col++) {
+                if (cells.includes(col) && cells.includes(col + 4)) {
+                    return true;
+                }
+            }
+
+            // Diagonal
+            if ((cells.includes(0) && cells.includes(5)) || 
+                (cells.includes(3) && cells.includes(4))) {
+                return true;
+            }
+
+            return false;
+        }
+
+        function showWinner(name) {
+            document.getElementById('winnerName').textContent = name;
+            document.getElementById('overlay').classList.add('show');
+            document.getElementById('winnerPopup').classList.add('show');
+        }
+
+        function closeWinnerPopup() {
+            document.getElementById('overlay').classList.remove('show');
+            document.getElementById('winnerPopup').classList.remove('show');
+        }
+
+        function leaveGame() {
+            cleanupPeer();
+            backToMenu();
+        }
+
+        function cancelHost() {
+            cleanupPeer();
+            backToMenu();
+        }
+
+        function cleanupPeer() {
+            if (peer) {
+                peer.destroy();
+                peer = null;
+            }
+            connections = {};
+            isHost = false;
+            gameState = {
+                players: {},
+                calledWords: [],
+                availableWords: [],
+                currentWord: null,
+                gameStarted: false,
+                winner: null
+            };
+            myCard = [];
+            myMarkedCells = new Set();
+        }
+    </script>
+</body>
+</html>
